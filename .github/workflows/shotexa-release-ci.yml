@@ -22,7 +22,7 @@ jobs:
     steps:
       - id: plan
         env:
-          PHASE: ${{ inputs.phase || 'focused' }}
+          PHASE: ${{ inputs.phase || 'release' }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -65,6 +65,7 @@ jobs:
           npx tsc --noEmit
           npm run lint
           npm test
+          npm audit --omit=dev --audit-level=moderate
       - name: Build exact candidate
         run: npm run build
       - name: Exclude unfinished cloud features
