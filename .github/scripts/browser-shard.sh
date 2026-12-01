@@ -38,6 +38,7 @@ for route in routes:
 PY
 args=()
 case "$GROUP" in
+  compare-focus) specs=(src/tests/e2e/compare-pro-production.spec.ts); args+=(--grep='mobile at 390|Visual QA Report workflow');;
   diagnostic) specs=(src/tests/e2e/preview-isolation.spec.ts);;
   education) specs=(src/tests/e2e/tool-education-production.spec.ts);;
   analytics) specs=(src/tests/e2e/analytics-consent.spec.ts);;
