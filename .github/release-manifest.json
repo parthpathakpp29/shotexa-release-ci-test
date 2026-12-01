@@ -762,7 +762,7 @@
   "src/tests/e2e/editor-production.spec.ts": "9b1f4214c5cc05b189afffa9aeef7a98627d9cb227aad2755d5a79dddbe6bf2b",
   "src/tests/e2e/encode-production-quality.spec.ts": "08f596b6545c4dee77d822d5ea68c3b43a3a99bb1f8b1ce9f2cb853ec9481ff4",
   "src/tests/e2e/encode-production.spec.ts": "42d1051df11231063a79518af0381bc284ce43bb4cefd37c5d5c87cbc32d13e1",
-  "src/tests/e2e/landing-visual-audit.spec.ts": "1cf92291ee671f489bcf7a446e5db999f4fb204320e71aaf00d9f49f682b55b8",
+  "src/tests/e2e/landing-visual-audit.spec.ts": "c253ca5081e545743dc6cda50b1be2ee32c9af121f6ccb7c3cfa351c0bbbb74a",
   "src/tests/e2e/layout-audit-production.spec.ts": "4e1b1eb8327410f83bc619d68a9c5bb6b37eca631743174df7d2543f0b76e097",
   "src/tests/e2e/metadata-spike.spec.ts": "c93b0489a49fc2078f2cc3b55e0cfe2e1b3c8fe9bffaab0c8a583f77b6443294",
   "src/tests/e2e/mobile-production.spec.ts": "b1788da8f99ebe08430722cdee46814637153362f45bcef2a9ed3dba322f101c",

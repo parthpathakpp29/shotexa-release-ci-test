@@ -22,11 +22,11 @@ jobs:
     steps:
       - id: plan
         env:
-          PHASE: ${{ inputs.phase || 'release' }}
+          PHASE: ${{ inputs.phase || 'focused' }}
         run: |
           python3 - <<'PY'
           import json, os
-          groups = ['essential', 'remaining-1', 'remaining-2', 'remaining-3', 'remaining-4', 'spikes'] if os.environ['PHASE'] == 'release' else ['compare']
+          groups = ['essential', 'remaining-1', 'remaining-2', 'remaining-3', 'remaining-4', 'spikes'] if os.environ['PHASE'] == 'release' else ['landing']
           matrix = {'include': [{'group': g, 'browser': b, 'build': 'spikes' if g == 'spikes' else 'production'} for g in groups for b in ['chromium', 'webkit']]}
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('matrix=' + json.dumps(matrix) + '\n')
           PY

@@ -20,12 +20,16 @@ test.describe("landing visual audit", () => {
     page.on("request", (request) => {
       if (request.url().includes("/product/shotexa-demo.mov")) videoRequests.push(request.url());
     });
-    await page.setViewportSize({ width: 1440, height: 960 });
+    // At 960px the demo's intro can already enter its real visibility observer.
+    // Verify deferred loading while the whole section is actually below the fold.
+    await page.setViewportSize({ width: 1440, height: 480 });
     await page.goto("/");
     await expect(page.getByTestId("dropzone")).toBeVisible();
     const demo = page.getByTestId("product-demo-video");
+    expect((await page.getByTestId("home-product-demo").boundingBox())!.y).toBeGreaterThanOrEqual(480);
     await expect(demo).not.toHaveAttribute("src");
     expect(videoRequests).toEqual([]);
+    await page.setViewportSize({ width: 1440, height: 960 });
     await expectNoOverflow(page);
     await capture(page, "desktop-hero.png");
     const workflowPanel = page.locator("#wf-panel");
