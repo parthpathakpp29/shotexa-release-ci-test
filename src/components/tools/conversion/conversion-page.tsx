@@ -14,7 +14,7 @@ export function ConversionPage({ tool, variant }: { tool: "pdf-to-jpg" | "svg-to
     <SiteHeader />
     <main>
       <section className="mx-auto max-w-[1100px] px-4 pb-14 pt-10 sm:px-6 sm:pt-16">
-        <nav aria-label="Breadcrumb" className="t-micro mb-5 flex gap-2 text-ink-3"><Link href="/">Home</Link><span aria-hidden>/</span><Link href="/tools">Tools</Link><span aria-hidden>/</span><span className="text-ink">{conversion?.name ?? t.name}</span></nav>
+        <nav aria-label="Breadcrumb" className="t-micro mb-5 flex flex-wrap items-center gap-2 text-ink-3"><Link href="/" className="inline-flex min-h-11 items-center px-1.5 md:min-h-0">Home</Link><span aria-hidden>/</span><Link href="/tools" className="inline-flex min-h-11 items-center px-1.5 md:min-h-0">Tools</Link><span aria-hidden>/</span><span className="text-ink">{conversion?.name ?? t.name}</span></nav>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
           <div className="pt-3">
             <p className="t-micro text-accent-ink">Free browser converter</p>

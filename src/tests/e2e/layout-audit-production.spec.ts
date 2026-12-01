@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOL_LIST } from "@/config/tools";
 import { FIXTURE_DIR } from "../helpers/stitch-fixtures";
+import { PDFDocument } from "pdf-lib";
 
 /**
  * Layout guard for every page and every tool workspace (with its settings open on phones):
@@ -91,6 +92,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1100, height: 800 
       test.setTimeout(480_000);
       for (const [route, files] of TOOLS) {
         await page.goto(route);
+        // Standalone converters accept their source format and expose settings inline.
+        // Exercise those controls instead of feeding an image to the global hidden input.
+        if (route === "/pdf-to-jpg" || route === "/svg-to-png") {
+          if (route === "/pdf-to-jpg") {
+            const pdf = await PDFDocument.create(); pdf.addPage([200, 100]);
+            await page.getByLabel("PDF file").setInputFiles({ name: "layout.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
+            await expect(page.getByTestId("pdf-page-grid")).toBeVisible();
+          } else {
+            await page.getByLabel("SVG file").setInputFiles({ name: "layout.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><rect width="100" height="60" fill="blue"/></svg>') });
+            await expect(page.getByAltText("Sanitized SVG preview")).toBeVisible();
+          }
+          await expect(page.getByRole("button", { name: "Convert", exact: true })).toBeEnabled();
+          expect(await check(page, null, phone), `${route} converter`).toEqual([]);
+          continue;
+        }
         await page.getByTestId("file-input").setInputFiles([...files]);
         await expect(page.getByTestId("workspace-drop-zone")).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(1500);

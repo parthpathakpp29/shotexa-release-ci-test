@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+test.use({ storageState: { cookies: [], origins: [] } });
 
 // Opt-in network check for the actual Google tag. The normal suite uses a local
 // collector mock so it remains deterministic and sends no CI traffic to GA4.

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const IMAGE = join(process.cwd(), "src/tests/fixtures/ocr/receipt/image.png");
+// Consent journeys own their initial state, including under the general QA config.
+test.use({ storageState: { cookies: [], origins: [] } });
 // WebKit may hydrate and load the mocked collectors after the default 5s assertion window.
 const expect = baseExpect.configure({ timeout: 20_000 });
 

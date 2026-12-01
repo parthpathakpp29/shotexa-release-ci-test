@@ -80,15 +80,13 @@ test.describe("mobile production usability", () => {
     test.skip(browserName === "firefox", "Local Playwright Firefox cannot create a page on this host.");
   });
 
-  test("all public and tool landing pages fit 320px, 360px, 390px, and 414px", async ({ page }) => {
-    for (const viewport of PHONE_VIEWPORTS) {
+  for (const viewport of PHONE_VIEWPORTS) test(`all public and tool landing pages fit ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       for (const route of CONTENT_ROUTES) {
         await page.goto(route);
         await expect(page.locator("body")).toBeVisible();
         await expectNoPageOverflow(page);
       }
-    }
   });
 
   test("the phone menu exposes tools, alternatives, and privacy", async ({ page }) => {

@@ -47,7 +47,10 @@ async function previewRedPixels(page: Page, rect: { x: number; y: number; width:
     const rect = { x: args.rect.x * canvas.width / args.output.width, y: args.rect.y * canvas.height / args.output.height, width: args.rect.width * canvas.width / args.output.width, height: args.rect.height * canvas.height / args.output.height };
     let count = 0;
     for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-      const within = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+      // A fractional clip can cover the immediately adjacent pixel. Check for
+      // leakage beyond that one-pixel rasterization boundary, independent of size.
+      const edge = args.outside ? 1 : 0;
+      const within = x >= rect.x - edge && x < rect.x + rect.width + edge && y >= rect.y - edge && y < rect.y + rect.height + edge;
       if (within === args.outside) continue;
       const index = (y * canvas.width + x) * 4;
       if (data[index] > data[index + 1] + 60 && data[index] > data[index + 2] + 60) count++;
@@ -84,8 +87,7 @@ test("realistic screenshots keep transparent logos separate and pattern scope ma
   expect(redPixels(screenshotOnly, layout.image, false)).toBeGreaterThan(500);
   expect(redPixels(screenshotOnly, layout.image, true)).toBe(0);
   expect(screenshotPreviewInside).toBeGreaterThan(50);
-  // Preview downscaling can blend a few edge pixels beyond the exact export clip.
-  expect(screenshotPreviewOutside).toBeLessThan(200);
+  expect(screenshotPreviewOutside).toBe(0);
 
   await returnToDesktopWatermark(page);
   await page.getByLabel("Watermark repeat coverage").selectOption("canvas");
