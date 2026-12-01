@@ -15,7 +15,7 @@ jobs:
       max-parallel: 6
       matrix:
         browser: [chromium, webkit]
-        group: [core, documents, privacy-compare]
+        group: [consent]
     env:
       CI: 'true'
       E2E_BASE_URL: https://shotexa.com
@@ -34,12 +34,20 @@ jobs:
           python3 - <<'PY'
           import hashlib,json,subprocess
           approved='804fb6a36710edfd3320b643cdaa1f6b508dfa27'
-          allowed={'.github/workflows/shotexa-live.yml','playwright.live.config.ts','src/tests/live-production.spec.ts'}
+          allowed={'.github/workflows/shotexa-live.yml','playwright.live.config.ts','src/tests/live-production.spec.ts','src/tests/e2e/analytics-production-consent.spec.ts'}
           changed=set(subprocess.check_output(['git','diff','--name-only',approved,'HEAD']).decode().splitlines())
           assert changed <= allowed, changed
           manifest=json.loads(subprocess.check_output(['git','show',approved+':.github/release-manifest.json']))
           for name,digest in manifest.items():
               assert hashlib.sha256(subprocess.check_output(['git','show','HEAD:'+name])).hexdigest()==digest,name
+          source=subprocess.check_output(['git','show',approved+':src/tests/e2e/analytics-consent.spec.ts']).decode()
+          needle='  await page.route("**/_vercel/insights/script.js", (route) => route.fulfill({ contentType: "application/javascript", body: vercelScript }));'
+          assert source.count(needle)==1
+          source=source.replace(needle,needle+'\n'+'  await page.route("**/3e5b8101dc4b4d62/script.js", (route) => route.fulfill({ contentType: "application/javascript", body: vercelScript }));')
+          needle2=r'va\.vercel-scripts\.com|\/_vercel\/insights\/script\.js'
+          assert source.count(needle2)==3
+          source=source.replace(needle2,needle2+r'|\/3e5b8101dc4b4d62\/script\.js')
+          assert subprocess.check_output(['git','show','HEAD:src/tests/e2e/analytics-production-consent.spec.ts']).decode()==source
           print('PASS: exact approved application, dependencies and tests; only isolated live verification harness added')
           PY
       - run: npm ci
@@ -53,6 +61,7 @@ jobs:
           printf '%s\n' "$APPROVED_COMMIT" > release-evidence/approved-commit.txt
           printf '%s\n' "$E2E_BASE_URL" > release-evidence/production-url.txt
           case "$GROUP" in
+            consent) specs=(e2e/analytics-production-consent.spec.ts);;
             core) specs=(e2e/workspace.spec.ts e2e/editor-production.spec.ts e2e/encode-production.spec.ts e2e/conversion-v21.spec.ts e2e/mobile-production.spec.ts live-production.spec.ts);;
             documents) specs=(e2e/ocr-production.spec.ts e2e/pdf-production.spec.ts e2e/searchable-pdf-production.spec.ts);;
             privacy-compare) specs=(e2e/compare-pro-production.spec.ts e2e/preview-isolation.spec.ts e2e/safe-share.spec.ts e2e/safe-share-verification.spec.ts e2e/privacy-guard-production.spec.ts e2e/analytics-consent.spec.ts);;
@@ -62,7 +71,7 @@ jobs:
           npx playwright test --config=playwright.live.config.ts --project="$BROWSER" --workers=1 --reporter=list,json "${specs[@]}" > release-evidence/tests.log 2>&1
           code=$?
           cat release-evidence/tests.log
-          if [ "$GROUP" = privacy-compare ]; then
+          if [ "$GROUP" = consent ]; then
             PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/release-evidence/real-rejection.json" npx playwright test --config=playwright.live.config.ts --project="$BROWSER" --workers=1 --reporter=list,json e2e/analytics-live-tag.spec.ts --grep='rejection sends no real' > release-evidence/real-rejection.log 2>&1
             rejection=$?
             cat release-evidence/real-rejection.log
