@@ -41,7 +41,7 @@ test.describe("Tool pages teach without getting in the way", () => {
       const explanation = (await education.boundingBox())!;
       expect(explanation.y, `${id}: explanation sits below the uploader`).toBeGreaterThan(dropzone.y + dropzone.height);
 
-      const h2 = await page.locator("main h2").allTextContents();
+      const h2 = await education.getByRole("heading", { level: 2 }).allTextContents();
       expect(h2.slice(0, 4), id).toEqual([content.whatHeading, "How it works", "When to use it", `Questions about ${tool.name}`]);
       await expect(education.getByTestId("tool-outputs").getByRole("listitem"), id).toHaveCount(content.outputs.length);
       await expect(education.locator("dt"), id).toHaveCount(content.faq.length);

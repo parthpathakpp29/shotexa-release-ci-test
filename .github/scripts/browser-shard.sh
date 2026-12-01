@@ -38,6 +38,8 @@ for route in routes:
 PY
 args=()
 case "$GROUP" in
+  diagnostic) specs=(src/tests/e2e/preview-isolation.spec.ts);;
+  education) specs=(src/tests/e2e/tool-education-production.spec.ts);;
   analytics) specs=(src/tests/e2e/analytics-consent.spec.ts);;
   layout) specs=(src/tests/e2e/layout-audit-production.spec.ts src/tests/e2e/tool-education-production.spec.ts);;
   compare) specs=(src/tests/e2e/compare-pro-production.spec.ts src/tests/e2e/preview-isolation.spec.ts);;
