@@ -753,7 +753,7 @@
   "src/tests/e2e/beautify-production-visual-polish.spec.ts": "955c81c39d1175cd1a040dfb26b41ff7a212db8633553b6e06ba159cb1d47289",
   "src/tests/e2e/beautify-production.spec.ts": "26e2b1c2b49901aecb24a756cf38f58da6d4988ec0ea6c8036f63fd8c6369b39",
   "src/tests/e2e/combine-production.spec.ts": "e9da95493eee7df4453ad8de601cda688aa6d431572cd1c7d96cf09369182aa4",
-  "src/tests/e2e/compare-pro-production.spec.ts": "baca91492e85e1591f40d802544afa55c4783b1abc01cce031336f175165167c",
+  "src/tests/e2e/compare-pro-production.spec.ts": "c98110063198314b3441c0d09a1951aeb25efca39be54e0cbc239a9bd67cec8e",
   "src/tests/e2e/compare-production.spec.ts": "74c8a98676d5657afd4c14969ac50c289d649b950100e846c8204ead9b4cf714",
   "src/tests/e2e/conversion-v21-output-quality.spec.ts": "901a52e551fb26dadc5a0b38bf8954c0f293c8a2413402f5802afbd8f630921b",
   "src/tests/e2e/conversion-v21-quality.spec.ts": "25566ed515053bc1f22b8937e3b7ce03986afa264776740b5df73293f7b7da56",

@@ -28,10 +28,10 @@ test.beforeEach(async ({ page }, info) => {
       return data;
     };
     const draw = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (...args: Parameters<typeof draw>) {
-      evidence.push({ draw: id(this.canvas), source: id(args[0]), rect: args.slice(1) });
-      return draw.apply(this, args);
-    };
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      evidence.push({ draw: id(this.canvas), source: id(args[0] as object), rect: args.slice(1) });
+      return Reflect.apply(draw, this, args);
+    } as typeof draw;
     (window as Window & { comparePixelEvidence?: unknown[] }).comparePixelEvidence = evidence;
   });
 });
@@ -411,6 +411,7 @@ test.describe("V2.0F Compare Pro", () => {
     await expect(page.getByTestId("compare-difference-stats")).toContainText("changed");
 
     // Changed-region navigation and the summary are in the main column, not hidden away.
+    await expect.poll(() => changedPercent(page), { timeout: 30_000 }).toBeGreaterThan(0);
     await page.getByTestId("compare-region-nav").getByRole("button", { name: "Next change" }).click();
     await expect(page.getByTestId("compare-region-position")).toHaveText("Change 1 of 1");
     await expect(page.getByTestId("compare-summary-metrics")).toContainText("Changed pixels");
