@@ -9,6 +9,40 @@ type Signal = { readonly aborted: boolean };
 const check = (signal?: Signal) => { if (signal?.aborted) throw new PreviewError("CANCELLED"); };
 const text = (b: Uint8Array) => String.fromCharCode(...b);
 
+/**
+ * Own the decoded pixels before another preview is decoded or drawn. WebKit can
+ * otherwise defer a transferred decoder-backed bitmap and read the next image's
+ * pixels from both canvases. ImageData gives the retained bitmap an independent
+ * pixel source, rather than another reference to the native decoder surface.
+ * Takes ownership of `bitmap`, including on cancellation or failure.
+ */
+export async function snapshotPreview(bitmap: ImageBitmap, signal?: Signal): Promise<ImageBitmap> {
+  let canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
+  let sourceClosed = false;
+  let stable: ImageBitmap | null = null;
+  try {
+    check(signal);
+    canvas = typeof document !== "undefined"
+      ? Object.assign(document.createElement("canvas"), { width: bitmap.width, height: bitmap.height })
+      : new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!ctx) throw new PreviewError("PREVIEW_MEMORY_PRESSURE");
+    ctx.drawImage(bitmap, 0, 0);
+    const pixels = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    // Release both native surfaces before allocating the retained bitmap.
+    bitmap.close(); sourceClosed = true; canvas.width = canvas.height = 0;
+    check(signal);
+    stable = await createImageBitmap(pixels);
+    check(signal);
+    const result = stable; stable = null;
+    return result;
+  } finally {
+    if (!sourceClosed) bitmap.close();
+    if (canvas) canvas.width = canvas.height = 0;
+    stable?.close();
+  }
+}
+
 /** Read only container headers/EXIF, skipping compressed pixel chunks. Reuse the bounded TIFF reader. */
 async function displaySize(blob: Blob, size: ImageSize, signal?: Signal): Promise<ImageSize & { oriented?: boolean }> {
   let offset = size.format === "jpeg" ? 2 : size.format === "png" ? 8 : 12;

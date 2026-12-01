@@ -1,33 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { PNG } from "pngjs";
+import { readFileSync } from "node:fs";
 
-test("successive worker previews retain distinct original pixels", async ({ page }, info) => {
-  await page.addInitScript(() => {
-    type Entry = { bitmap: ImageBitmap };
-    const entries: Entry[] = [];
-    const sample = (bitmap: ImageBitmap) => {
-      const c = document.createElement("canvas"); c.width = bitmap.width; c.height = bitmap.height;
-      const ctx = c.getContext("2d")!; ctx.drawImage(bitmap, 0, 0);
-      const pixel = Array.from(ctx.getImageData(120, 80, 1, 1).data);
-      c.width = c.height = 0; return pixel;
-    };
-    const NativeWorker = window.Worker;
-    window.Worker = class extends NativeWorker {
-      constructor(url: string | URL, options?: WorkerOptions) {
-        super(url, options);
-        this.addEventListener("message", (event) => {
-          if (event.data.type === "SUCCESS" && event.data.jobId.startsWith("image.preview:")) {
-            const bitmap = event.data.output.bitmap as ImageBitmap;
-            // Do not draw on arrival: that can force a lazy native surface to
-            // materialize and conceal mutation by a later worker decode.
-            entries.push({ bitmap });
-          }
-        });
-      }
-    };
-    (window as Window & { previewCount?: () => number }).previewCount = () => entries.length;
-    (window as Window & { previewEvidence?: () => unknown }).previewEvidence = () => entries.map(({ bitmap }) => ({ retained: sample(bitmap) }));
-  });
+for (const width of [390, 1440]) test(`distinct previews produce measured changes and a real PNG at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 960 });
   const panel = (changed: boolean) => {
     const p = new PNG({ width: 400, height: 300 });
     for (let y = 0; y < 300; y++) for (let x = 0; x < 400; x++) {
@@ -38,12 +14,16 @@ test("successive worker previews retain distinct original pixels", async ({ page
   };
   await page.goto("/compare-screenshots");
   await page.getByTestId("file-input").setInputFiles([panel(false), panel(true)]);
-  const evidence = () => page.evaluate(() => (window as Window & { previewEvidence?: () => Array<{ retained: number[] }> }).previewEvidence?.() ?? []);
-  await expect.poll(() => page.evaluate(() => (window as Window & { previewCount?: () => number }).previewCount?.() ?? 0)).toBe(2);
-  const actual = await evidence();
-  await info.attach("worker-preview-pixels", { body: JSON.stringify(actual), contentType: "application/json" });
-  expect(actual).toEqual([
-    { retained: [40, 80, 200, 255] },
-    { retained: [220, 40, 40, 255] },
-  ]);
+  await page.getByRole("radiogroup", { name: "Comparison view" }).getByRole("radio", { name: "Difference", exact: true }).click();
+  await expect(page.getByTestId("compare-difference-stats")).toContainText("1 changed region");
+  const [summaryDownload] = await Promise.all([page.waitForEvent("download"), page.getByTestId("compare-report-json").click()]);
+  const summary = JSON.parse(readFileSync((await summaryDownload.path())!, "utf8"));
+  expect(summary.totals.changedPixels).toBe(4000);
+  expect(summary.totals.changedRegions).toBe(1);
+  const [download] = await Promise.all([page.waitForEvent("download"), width < 768 ? page.getByRole("button", { name: "Export", exact: true }).click() : page.getByTestId("export").click()]);
+  const image = PNG.sync.read(readFileSync((await download.path())!));
+  expect([image.width, image.height]).toEqual([400, 300]);
+  const changed = (80 * image.width + 120) * 4;
+  const unchanged = (200 * image.width + 300) * 4;
+  expect(Array.from(image.data.subarray(changed, changed + 3))).not.toEqual(Array.from(image.data.subarray(unchanged, unchanged + 3)));
 });

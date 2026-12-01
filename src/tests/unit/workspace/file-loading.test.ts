@@ -20,12 +20,13 @@ describe("shared file acceptance and preview ownership", () => {
     try {
       const { added } = await runtime.ingest(Array.from({ length: 29 }, (_, i) => file(`${i}.png`)), "picker");
       expect(added).toHaveLength(29);
-      expect(runtime.store.getState().jobs[`preview:${added[28]}`]).toMatchObject({ status: "failed", error: "PREVIEW_MEMORY_PRESSURE" });
-      expect(run).toHaveBeenCalledTimes(28);
+      // The next preview also reserves its temporary owned-pixel snapshot.
+      expect(runtime.store.getState().jobs[`preview:${added[27]}`]).toMatchObject({ status: "failed", error: "PREVIEW_MEMORY_PRESSURE" });
+      expect(run).toHaveBeenCalledTimes(27);
       expect(runtime.registry.previewMemory().bytes).toBeLessThan(256 * 1048576);
       runtime.removeFile(added[0]); await runtime.retryPreviews();
-      expect(runtime.store.getState().jobs[`preview:${added[28]}`].status).toBe("done");
-      expect(runtime.store.getState().files[added[28]]).toMatchObject({ width: 1170, height: 2532 });
+      expect(runtime.store.getState().jobs[`preview:${added[27]}`].status).toBe("done");
+      expect(runtime.store.getState().files[added[27]]).toMatchObject({ width: 1170, height: 2532 });
     } finally { runtime.dispose(); }
   });
   it("uses the existing low-memory device budget before automatic decoding", async () => {

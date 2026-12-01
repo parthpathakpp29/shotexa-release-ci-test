@@ -7,7 +7,7 @@
 import { toast } from "@/components/ui/use-toast";
 import { encodeCanvas } from "@/core/image-encode/encode";
 import { readImageSize } from "@/core/image/image-size";
-import { createBoundedPreview, PreviewError } from "@/core/image/preview";
+import { createBoundedPreview, snapshotPreview, PreviewError } from "@/core/image/preview";
 import { PREVIEW_LIMITS, previewSize, validImageSize } from "@/core/image/preview-size";
 import { softBudgetFor } from "@/config/limits";
 import { validateImageHeader } from "@/core/image/validate";
@@ -416,7 +416,8 @@ export function createWorkspaceRuntime(opts: {
     const file = store.getState().files[id];
     if (!file) return;
     const target = previewSize(file);
-    const estimated = (file.width * file.height + target.width * target.height) * 4;
+    // Decode peak or native bitmap + snapshot canvas + owned pixel copy.
+    const estimated = Math.max(file.width * file.height + target.width * target.height, 3 * target.width * target.height) * 4;
     if (estimated > previewBudget) throw new PreviewError("PREVIEW_TOO_LARGE");
     const remainingBudget = previewBudget - registry.previewMemory().bytes;
     // Resident previews count too. Stop background decoding before another source exceeds the
@@ -447,6 +448,11 @@ export function createWorkspaceRuntime(opts: {
       bitmap.close();
       return;
     }
+    if (typeof ImageBitmap === "function" && bitmap instanceof ImageBitmap) {
+      if (bitmap.width * bitmap.height * 12 > remainingBudget) { bitmap.close(); throw new PreviewError("PREVIEW_MEMORY_PRESSURE"); }
+      bitmap = await snapshotPreview(bitmap, signal);
+    }
+    if (disposed || signal.aborted || registry.blob(id) !== blob || !store.getState().files[id]) { bitmap.close(); return; }
     registry.setPreview(id, bitmap);
     proxies.delete(id);
     store.getState().markPreview(id, displaySize);
