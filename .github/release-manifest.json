@@ -310,7 +310,7 @@
   "docs/v2.3/IMPLEMENTATION-REPORT.md": "18f72a2bd5f6630e2d8dc983c82b78b2125d615f9ca744c8ab3e2ab747ab5dd6",
   "eslint.config.mjs": "317e7406381da57156a66b0eed9e2dea6c8fd4210480c236004e23f85a994dab",
   "next.config.ts": "45570e56fa27a99081b609ea0d439ab038a084a917f3a1e5dad8f846b3f5b2e0",
-  "package-lock.json": "66e3ac10a40f8add8ddfe99d902c95807ceccac2d17deace8574601c9e3417ac",
+  "package-lock.json": "01154a5449e2d7de3bf95ca2e77ef94c4ddfcddff31c648327ae0c8de47f4eee",
   "package.json": "a07dac61fe945be7edcf69e0622f1eab532fae6d90de1534918ebbf1f3921c78",
   "playwright.config.ts": "f94ff1c1defb0f0386ecae816975ac3d23cf9daf2553052e09fa12901e794b5e",
   "playwright.preview.config.ts": "7c43ed72654da1fa829a8932d74dd8914429a623bdc09f0a4cbc7a0007109b62",

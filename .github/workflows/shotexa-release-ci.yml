@@ -65,7 +65,7 @@ jobs:
           npx tsc --noEmit
           npm run lint
           npm test
-          npm audit --omit=dev --audit-level=moderate
+          npm audit --audit-level=moderate
       - name: Build exact candidate
         run: npm run build
       - name: Exclude unfinished cloud features
