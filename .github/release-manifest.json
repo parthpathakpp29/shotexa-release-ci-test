@@ -313,7 +313,7 @@
   "package-lock.json": "d0542d7479162a232f56a8c55c2e8cbe8161d45e2448c8c1525858e2c8d31f3f",
   "package.json": "74625ae6f1470d5cc68c319762c59fa65cc951d961c34f11188cf062b4c2a390",
   "playwright.config.ts": "f94ff1c1defb0f0386ecae816975ac3d23cf9daf2553052e09fa12901e794b5e",
-  "playwright.preview.config.ts": "a06ae5e5015acaf884f41785ea5ab455dddb6698d32178c992a2dede25abaa9a",
+  "playwright.preview.config.ts": "7c43ed72654da1fa829a8932d74dd8914429a623bdc09f0a4cbc7a0007109b62",
   "playwright.quality.config.ts": "7146434ec5e22f7e24855f844cdfdc8780a7681f0e91f5545d083bea1f8cfa1e",
   "postcss.config.mjs": "dfac7ac2d86d326a0e5adb024e7943c181393ed17a5fcb8f0315b24c7da6ddde",
   "public/file.svg": "2b67812c325c199a02536cdbeea0c593a72f707d323b72ee3e08dbab06753bd4",
