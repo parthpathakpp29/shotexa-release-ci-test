@@ -8,7 +8,9 @@ test("Preview keeps production canonicals, blocks indexing and excludes unfinish
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new URL(route, "https://shotexa.com").href);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonical).not.toBeNull();
+    expect(new URL(canonical!).href).toBe(new URL(route, "https://shotexa.com").href);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.getByRole("region", { name: "Analytics choices" })).toHaveCount(0);
   }

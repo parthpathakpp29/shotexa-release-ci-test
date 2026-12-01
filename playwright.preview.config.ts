@@ -10,5 +10,7 @@ export default defineConfig({
   globalSetup: "./src/tests/preview/setup.ts",
   outputDir: "test-results/preview",
   projects: base.projects?.filter((project) => project.name !== "firefox").map((project) => ({ ...project, testMatch: /\.spec\.ts$/ })),
-  use: { ...base.use, baseURL: target.origin, storageState: ".cache/preview-auth-state.json" },
+  // Vercel's review toolbar adds platform authentication POSTs. Use its documented
+  // automation header, preserving the tool suites' strict no-upload assertions.
+  use: { ...base.use, baseURL: target.origin, storageState: ".cache/preview-auth-state.json", extraHTTPHeaders: { "x-vercel-skip-toolbar": "1" } },
 });

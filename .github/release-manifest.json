@@ -1034,7 +1034,7 @@
   "src/tests/helpers/preview-errors.ts": "705ae97c7d463cb260b71601a88a7cfc149facfff99205b0fbebd0a8330b2ad0",
   "src/tests/helpers/stitch-fixtures.ts": "ea8a3c93d6684f2ff5224f2986a169698fef8dfe242d3d6b902d8cf04c43d9aa",
   "src/tests/helpers/stitch-quality-fixtures.ts": "094d0f7fb2905852dd49600ee3c26dc4476297165914320b4786332d102ed994",
-  "src/tests/preview/release.spec.ts": "2552c31923fbd24b15f5d6bc6394450736f368afd88c4977a86e123c906055e0",
+  "src/tests/preview/release.spec.ts": "d7e8428e98a3ad80577b9830657ad865b096d2075025c2deb796a2c5782243d4",
   "src/tests/preview/setup.ts": "816f48d859c2444d06f74fb88456156018ddcce01aad16c3868c1d8384b7977a",
   "src/tests/unit/analytics/analytics.test.ts": "4eab7a6ad0f8672d9428eed61a6ddcfa4620f02c884bc804046e52ae897a2f66",
   "src/tests/unit/annotation/annotation-core.test.ts": "074bc5863c47a728cfd389672529d5a20cfe101f508ad8817152b5fc1a13ac46",
