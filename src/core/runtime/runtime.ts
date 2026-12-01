@@ -507,23 +507,57 @@ export function createWorkspaceRuntime(opts: {
     }
   }
 
-  /** Tiny greyscale proxy (for the overlap hint) from the preview bitmap. */
-  function proxyOf(id: FileId): GrayImage | null {
+  /**
+   * Tiny greyscale proxy (for the overlap hint) decoded from the ORIGINAL blob at proxy width.
+   * The display preview ImageBitmap is deliberately NOT used: on WebKit the bitmap retained for
+   * an earlier asset can read back the most recently decoded preview, which makes every pair
+   * look identical and silently disables the suggestion (the hint then correctly rejects the
+   * "duplicate"). The original blob always decodes to its own pixels. Cached per asset; the
+   * bounded preview bitmap is only a fallback for decoders that refuse the original.
+   */
+  async function proxyOf(id: FileId): Promise<GrayImage | null> {
     const cached = proxies.get(id);
     if (cached) return cached;
-    const bm = registry.preview(id);
-    if (!bm) return null;
-    const { width: w, height: h } = previewSize(bm, { maxWidth: Math.min(HINT.width, bm.width), maxPixels: 65536, maxHeight: 2048 });
-    const canvas: OffscreenCanvas | HTMLCanvasElement = caps.offscreenCanvas ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const ctx = canvas.getContext("2d", { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
-    if (!ctx) return null;
-    ctx.drawImage(bm, 0, 0, w, h);
-    const rgba = ctx.getImageData(0, 0, w, h).data;
-    canvas.width = 0;
+    const file = store.getState().files[id];
+    const blob = registry.blob(id);
+    if (!file || !blob || disposed || leaving) return null;
+    const { width: w, height: h } = previewSize(file, { maxWidth: Math.min(HINT.width, file.width), maxPixels: 65536, maxHeight: 2048 });
+    const read = (image: ImageBitmap): Uint8ClampedArray | null => {
+      const canvas: OffscreenCanvas | HTMLCanvasElement = caps.offscreenCanvas
+        ? new OffscreenCanvas(w, h)
+        : Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const ctx = canvas.getContext("2d", { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+      if (!ctx) return null;
+      try {
+        ctx.drawImage(image, 0, 0, w, h);
+        return ctx.getImageData(0, 0, w, h).data;
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    };
+    let rgba: Uint8ClampedArray | null = null;
+    let decoded: ImageBitmap | null = null;
+    try {
+      decoded = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+      if (!disposed && !leaving) rgba = read(decoded);
+    } catch {
+      rgba = null;
+    } finally {
+      decoded?.close();
+    }
+    if (!rgba) {
+      // Fallback: the bounded display preview (limited decoders that cannot re-decode).
+      const preview = registry.preview(id);
+      if (!preview || disposed || leaving) return null;
+      rgba = read(preview);
+    }
+    if (!rgba) return null;
+    const pixels = rgba;
     const data = new Uint8Array(w * h);
-    for (let i = 0, p = 0; i < data.length; i++, p += 4) data[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
-    const g = { width: w, height: h, data };
-    proxies.set(id, g);
+    for (let i = 0, p = 0; i < data.length; i++, p += 4) data[i] = (pixels[p] * 77 + pixels[p + 1] * 150 + pixels[p + 2] * 29) >> 8;
+    const g: GrayImage = { width: w, height: h, data };
+    if (!disposed && !leaving) proxies.set(id, g);
     return g;
   }
 
@@ -565,8 +599,9 @@ export function createWorkspaceRuntime(opts: {
     try {
     for (let i = 0; i + 1 < originals.length; i++) {
       if (!current()) return;
-      const a = proxyOf(originals[i].id);
-      const b = proxyOf(originals[i + 1].id);
+      const a = await proxyOf(originals[i].id);
+      const b = await proxyOf(originals[i + 1].id);
+      if (!current()) return;
       if (a && b && likelyOverlap(a, b).likely) likely.push(pairKey(originals[i].id, originals[i + 1].id));
       await new Promise((r) => setTimeout(r, 0));
     }
