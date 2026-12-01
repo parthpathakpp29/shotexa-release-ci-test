@@ -13,34 +13,6 @@ import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { PNG } from "pngjs";
 
-test.beforeEach(async ({ page }, info) => {
-  if (!/mobile at 390|Visual QA Report workflow/.test(info.title)) return;
-  await page.addInitScript(() => {
-    const ids = new WeakMap<object, number>(); let next = 1;
-    const id = (value: object) => { if (!ids.has(value)) ids.set(value, next++); return ids.get(value); };
-    const evidence: unknown[] = [];
-    const read = CanvasRenderingContext2D.prototype.getImageData;
-    CanvasRenderingContext2D.prototype.getImageData = function (...args: Parameters<typeof read>) {
-      const data = read.apply(this, args);
-      let hash = 2166136261; let red = 0;
-      for (let i = 0; i < data.data.length; i += 4) { hash = Math.imul(hash ^ data.data[i], 16777619); if (data.data[i] > data.data[i + 2] + 40) red++; }
-      evidence.push({ read: id(this.canvas), width: data.width, height: data.height, hash: hash >>> 0, red });
-      return data;
-    };
-    const draw = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
-      evidence.push({ draw: id(this.canvas), source: id(args[0] as object), rect: args.slice(1) });
-      return Reflect.apply(draw, this, args);
-    } as typeof draw;
-    (window as Window & { comparePixelEvidence?: unknown[] }).comparePixelEvidence = evidence;
-  });
-});
-test.afterEach(async ({ page }, info) => {
-  if (!/mobile at 390|Visual QA Report workflow/.test(info.title)) return;
-  const evidence = await page.evaluate(() => (window as Window & { comparePixelEvidence?: unknown[] }).comparePixelEvidence ?? []);
-  await info.attach("comparison-pixels", { body: JSON.stringify(evidence), contentType: "application/json" });
-});
-
 type RGB = [number, number, number];
 const BLUE: RGB = [40, 80, 200];
 const RED: RGB = [220, 40, 40];

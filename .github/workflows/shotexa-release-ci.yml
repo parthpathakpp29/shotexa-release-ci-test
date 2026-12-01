@@ -22,7 +22,7 @@ jobs:
     steps:
       - id: plan
         env:
-          PHASE: ${{ inputs.phase || 'focused' }}
+          PHASE: ${{ inputs.phase || 'release' }}
         run: |
           python3 - <<'PY'
           import json, os

@@ -1,0 +1,77 @@
+name: Shotexa exact Preview verification
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        required: true
+        type: string
+      release_commit:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        browser: [chromium, webkit]
+        group: [core, documents, comparison-privacy]
+    env:
+      CI: 'true'
+      E2E_BASE_URL: ${{ inputs.url }}
+      RELEASE_COMMIT: ${{ inputs.release_commit }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.SHOTEXA_PREVIEW_BYPASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: python3 .github/scripts/verify-source.py
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify real Preview workflows
+        env:
+          GROUP: ${{ matrix.group }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p release-evidence
+          printf '%s\n' "$E2E_BASE_URL" > release-evidence/preview-url.txt
+          printf '%s\n' "$RELEASE_COMMIT" > release-evidence/release-commit.txt
+          git rev-parse HEAD > release-evidence/ci-commit.txt
+          case "$GROUP" in
+            core) specs=(e2e/workspace.spec.ts e2e/editor-production.spec.ts e2e/encode-production.spec.ts e2e/conversion-v21.spec.ts e2e/mobile-production.spec.ts preview/release.spec.ts);;
+            documents) specs=(e2e/ocr-production.spec.ts e2e/pdf-production.spec.ts e2e/searchable-pdf-production.spec.ts);;
+            comparison-privacy) specs=(e2e/compare-pro-production.spec.ts e2e/preview-isolation.spec.ts e2e/safe-share.spec.ts e2e/safe-share-verification.spec.ts e2e/privacy-guard-production.spec.ts e2e/v23-privacy.spec.ts);;
+          esac
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/release-evidence/results.json"
+          set +e
+          npx playwright test --config=playwright.preview.config.ts --project="$BROWSER" --workers=1 --reporter=list,json "${specs[@]}" > release-evidence/tests.log 2>&1
+          code=$?
+          cat release-evidence/tests.log
+          printf '%s\n' "$code" > release-evidence/tests.exit
+          python3 - <<'PY'
+          from pathlib import Path
+          found=[]
+          for p in Path('/proc').glob('[0-9]*/comm'):
+              try: name=p.read_text().strip()
+              except (FileNotFoundError, PermissionError): continue
+              if name in {'chrome','chromium','headless_shell','MiniBrowser'} or name.startswith(('WebKit','chrome-headless')): found.append((p.parent.name,name))
+          print('Browser processes after Playwright exit:',found)
+          assert not found
+          PY
+          cleanup=$?
+          if [ "$cleanup" -ne 0 ]; then exit "$cleanup"; fi
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-${{ matrix.group }}-${{ matrix.browser }}
+          path: |
+            release-evidence/
+            test-results/preview/
+          retention-days: 7
